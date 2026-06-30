@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interview Engagement Assessment — Explainable AI Decision Support</title>
+<style>
+  :root {
+    --navy-900: #0b1f33;
+    --navy-800: #102a45;
+    --navy-700: #16395c;
+    --slate-600: #4a5b6e;
+    --slate-400: #8b97a4;
+    --slate-200: #dce2e8;
+    --slate-100: #eef1f4;
+    --paper: #f7f8fa;
+    --white: #ffffff;
+    --accent: #c9712f;
+    --accent-dark: #9a5420;
+    --ok-green: #2f7a51;
+    --ok-green-bg: #e7f3ec;
+    --warn-amber: #a3650f;
+    --warn-amber-bg: #fbf0de;
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--paper);
+    color: var(--navy-900);
+    line-height: 1.5;
+  }
+
+  .topbar {
+    background: var(--navy-900);
+    color: var(--slate-100);
+    padding: 18px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    border-bottom: 3px solid var(--accent);
+  }
+  .topbar .mark {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+  .topbar h1 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .topbar .sub {
+    font-size: 13px;
+    color: var(--slate-400);
+    margin-left: auto;
+  }
+
+  .layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 6px;
+    padding: 22px;
+  }
+  .panel + .panel { margin-top: 20px; }
+
+  .panel-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slate-400);
+    margin: 0 0 14px;
+  }
+
+  /* ---- Upload zone ---- */
+  .dropzone {
+    border: 2px dashed var(--slate-200);
+    border-radius: 6px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: #fdf6ef;
+  }
+  .dropzone img {
+    max-width: 140px;
+    max-height: 140px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .dropzone p {
+    font-size: 13px;
+    color: var(--slate-600);
+    margin: 4px 0 0;
+  }
+  .dropzone .hint {
+    font-size: 12px;
+    color: var(--slate-400);
+  }
+  input[type=file] { display: none; }
+
+  button.primary {
+    width: 100%;
+    margin-top: 14px;
+    background: var(--navy-900);
+    color: white;
+    border: none;
+    padding: 11px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button.primary:hover { background: var(--navy-700); }
+  button.primary:disabled { background: var(--slate-200); color: var(--slate-400); cursor: not-allowed; }
+
+  .sample-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .sample-row span {
+    font-size: 11px;
+    color: var(--slate-400);
+    width: 100%;
+  }
+
+  /* ---- Status / loading ---- */
+  .status-line {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--slate-600);
+    margin-top: 12px;
+    display: none;
+  }
+  .status-line.active { display: block; }
+  .status-line.error { color: #a32d2d; }
+
+  /* ---- Results: empty state ---- */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 420px;
+    color: var(--slate-400);
+    text-align: center;
+    border: 1px solid var(--slate-200);
+    border-radius: 6px;
+    background: var(--white);
+    padding: 40px;
+  }
+  .empty-state .glyph {
+    font-family: var(--mono);
+    font-size: 32px;
+    color: var(--slate-200);
+    margin-bottom: 14px;
+  }
+  .empty-state p { font-size: 14px; max-width: 320px; }
+
+  /* ---- Verdict header ---- */
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--slate-200);
+    margin-bottom: 20px;
+  }
+  .verdict img {
+    width: 96px; height: 96px;
+    border-radius: 6px;
+    border: 1px solid var(--slate-200);
+  }
+  .verdict-label {
+    font-size: 26px;
+    font-weight: 700;
+    text-transform: capitalize;
+    letter-spacing: -0.01em;
+  }
+  .verdict-conf {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--slate-600);
+    margin-top: 4px;
+  }
+  .trust-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 4px;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .trust-badge.confident { background: var(--ok-green-bg); color: var(--ok-green); border: 1px solid #b9ddc8; }
+  .trust-badge.flagged { background: var(--warn-amber-bg); color: var(--warn-amber); border: 1px solid #efd49d; }
+
+  /* ---- Score gauge ---- */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .score-number {
+    font-family: var(--mono);
+    font-size: 34px;
+    font-weight: 700;
+    min-width: 92px;
+  }
+  .score-track {
+    flex: 1;
+    height: 10px;
+    background: var(--slate-100);
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+  .score-label { font-size: 12px; color: var(--slate-400); margin-top: 4px; }
+
+  /* ---- Probability bars ---- */
+  .prob-bar-row {
+    display: grid;
+    grid-template-columns: 70px 1fr 46px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+  .prob-bar-row .name { text-transform: capitalize; color: var(--navy-800); }
+  .prob-bar-track { height: 7px; background: var(--slate-100); border-radius: 4px; overflow: hidden; }
+  .prob-bar-fill { height: 100%; background: var(--slate-400); border-radius: 4px; }
+  .prob-bar-fill.top { background: var(--accent); }
+  .prob-bar-row .pct { font-family: var(--mono); font-size: 12px; color: var(--slate-600); text-align: right; }
+
+  /* ---- Model agreement grid ---- */
+  .model-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .model-card {
+    border: 1px solid var(--slate-200);
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+  }
+  .model-card .model-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--slate-400);
+    margin-bottom: 8px;
+  }
+  .model-card img {
+    width: 100%;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .model-card .model-pred {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+  .model-card.agrees .model-pred { color: var(--ok-green); }
+  .model-card.disagrees .model-pred { color: var(--accent-dark); }
+
+  /* ---- Explanation text ---- */
+  .explanation {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--slate-200);
+  }
+  .explanation p {
+    font-size: 14px;
+    color: var(--navy-800);
+    margin: 0 0 12px;
+  }
+  .explanation p.disclaimer {
+    font-size: 12px;
+    color: var(--slate-600);
+    background: var(--slate-100);
+    padding: 10px 14px;
+    border-radius: 4px;
+    border-left: 3px solid var(--slate-400);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="mark">XAI · DSS</span>
+  <h1>Interview Engagement Assessment</h1>
+  <span class="sub">Explainable AI Decision Support — CNN + Autoencoder + Capsule Network Ensemble</span>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: Input -->
+  <div>
+    <div class="panel">
+      <p class="panel-label">Step 1 — Provide a face image</p>
+      <div class="dropzone" id="dropzone">
+        <img id="preview-img" style="display:none;">
+        <div id="dropzone-placeholder">
+          <p>Click to upload, or drag a photo here</p>
+          <p class="hint">Frontal face, JPG or PNG</p>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept="image/*">
+      <button class="primary" id="run-btn" disabled>Run assessment</button>
+      <div class="status-line" id="status-line"></div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-label">About this system</p>
+      <p style="font-size:13px; color:var(--slate-600); margin:0 0 10px;">
+        Three independently trained models (CNN, Autoencoder-classifier, Capsule Network)
+        vote on the dominant facial expression. Predictions below the confidence threshold
+        are flagged for human review rather than auto-decided.
+      </p>
+      <p style="font-size:13px; color:var(--slate-600); margin:0;">
+        This is a course project demonstrating explainable decision support — not a
+        validated assessment instrument. See disclaimer below results.
+      </p>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div id="results-container">
+    <div class="empty-state" id="empty-state">
+      <div class="glyph">[ ]</div>
+      <p>Upload a face image and run the assessment to see the prediction, visual explanations, and engagement score here.</p>
+    </div>
+
+    <div id="results" style="display:none;">
+      <div class="panel">
+        <div class="verdict">
+          <img id="result-orig-img" src="">
+          <div>
+            <div class="verdict-label" id="result-label">—</div>
+            <div class="verdict-conf" id="result-conf">—</div>
+          </div>
+          <div class="trust-badge" id="trust-badge">—</div>
+        </div>
+
+        <p class="panel-label">Interview engagement score</p>
+        <div class="score-row">
+          <div class="score-number" id="score-number">—</div>
+          <div>
+            <div class="score-track"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+            <div class="score-label">0 — 100, weighted across all seven detected emotions</div>
+          </div>
+        </div>
+
+        <p class="panel-label">Ensemble probability distribution</p>
+        <div id="prob-bars"></div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-label">Model-by-model explanation (visual evidence)</p>
+        <div class="model-grid" id="model-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="explanation" id="explanation-block" style="margin-top:0; padding-top:0; border-top:none;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API_URL = 'http://localhost:5000';
+const CLASS_NAMES = ['angry','disgust','fear','happy','neutral','sad','surprise'];
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const previewImg = document.getElementById('preview-img');
+const placeholder = document.getElementById('dropzone-placeholder');
+const runBtn = document.getElementById('run-btn');
+const statusLine = document.getElementById('status-line');
+const emptyState = document.getElementById('empty-state');
+const resultsEl = document.getElementById('results');
+
+let selectedFile = null;
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    previewImg.style.display = 'block';
+    placeholder.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+  runBtn.disabled = false;
+  setStatus('', false);
+}
+
+function setStatus(text, isError) {
+  statusLine.textContent = text;
+  statusLine.className = 'status-line' + (text ? ' active' : '') + (isError ? ' error' : '');
+}
+
+runBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  runBtn.disabled = true;
+  setStatus('Running inference across 3 models...', false);
+
+  const formData = new FormData();
+  formData.append('image', selectedFile);
+
+  try {
+    const res = await fetch(`${API_URL}/predict`, { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({error: 'Unknown error'}));
+      throw new Error(err.error || `Server returned ${res.status}`);
+    }
+    const data = await res.json();
+    renderResults(data);
+    setStatus('Done.', false);
+  } catch (err) {
+    setStatus('Error: ' + err.message + ' — is the Flask backend running at ' + API_URL + '?', true);
+  } finally {
+    runBtn.disabled = false;
+  }
+});
+
+function renderResults(data) {
+  emptyState.style.display = 'none';
+  resultsEl.style.display = 'block';
+
+  // Verdict header
+  document.getElementById('result-orig-img').src = 'data:image/png;base64,' + data.original_image;
+  document.getElementById('result-label').textContent = data.ensemble.predicted_label;
+  document.getElementById('result-conf').textContent =
+    `${(data.ensemble.confidence * 100).toFixed(1)}% ensemble confidence`;
+
+  const badge = document.getElementById('trust-badge');
+  if (data.ensemble.is_confident) {
+    badge.textContent = 'Confident — auto-decision OK';
+    badge.className = 'trust-badge confident';
+  } else {
+    badge.textContent = 'Low confidence — human review recommended';
+    badge.className = 'trust-badge flagged';
+  }
+
+  // Score
+  const score = data.interview_score;
+  document.getElementById('score-number').textContent = score.toFixed(1);
+  document.getElementById('score-fill').style.width = score + '%';
+  const fillColor = score >= 60 ? '#2f7a51' : score >= 40 ? '#c9712f' : '#a32d2d';
+  document.getElementById('score-fill').style.background = fillColor;
+
+  // Probability bars
+  const probBars = document.getElementById('prob-bars');
+  probBars.innerHTML = '';
+  const sorted = Object.entries(data.ensemble.probabilities).sort((a, b) => b[1] - a[1]);
+  const topClass = sorted[0][0];
+  sorted.forEach(([cls, p]) => {
+    const row = document.createElement('div');
+    row.className = 'prob-bar-row';
+    row.innerHTML = `
+      <div class="name">${cls}</div>
+      <div class="prob-bar-track"><div class="prob-bar-fill ${cls === topClass ? 'top' : ''}" style="width:${(p*100).toFixed(1)}%"></div></div>
+      <div class="pct">${(p*100).toFixed(1)}%</div>
+    `;
+    probBars.appendChild(row);
+  });
+
+  // Model-by-model grid
+  const grid = document.getElementById('model-grid');
+  grid.innerHTML = '';
+  const models = [
+    { key: 'cnn', name: 'CNN — Grad-CAM', overlayKey: 'gradcam_overlay' },
+    { key: 'autoencoder', name: 'Autoencoder — Grad-CAM', overlayKey: 'gradcam_overlay' },
+    { key: 'capsnet', name: 'CapsNet — Routing map', overlayKey: 'routing_overlay' },
+  ];
+  models.forEach(m => {
+    const model = data.individual_models[m.key];
+    const agrees = model.predicted_label === data.ensemble.predicted_label;
+    const card = document.createElement('div');
+    card.className = 'model-card ' + (agrees ? 'agrees' : 'disagrees');
+    card.innerHTML = `
+      <div class="model-name">${m.name}</div>
+      <img src="data:image/png;base64,${model[m.overlayKey]}">
+      <div class="model-pred">${model.predicted_label}</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Explanation text
+  const expBlock = document.getElementById('explanation-block');
+  expBlock.innerHTML = '';
+  data.explanation_lines.forEach((line, i) => {
+    const p = document.createElement('p');
+    p.textContent = line;
+    if (i === data.explanation_lines.length - 1) p.className = 'disclaimer';
+    expBlock.appendChild(p);
+  });
+}
+</script>
+
+</body>
+</html>

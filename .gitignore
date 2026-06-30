@@ -1,0 +1,38 @@
+# ============================================================
+# .gitignore for ANN_Project
+# Excludes large binary files that shouldn't live in git:
+# datasets and trained model weights.
+# ============================================================
+
+# Dataset (too large for GitHub, and datasets generally don't belong in git)
+facial_dataset.zip
+dataset/
+**/dataset/
+
+# Trained model files (regenerate by running FER.ipynb)
+webapp/backend/models/*.keras
+*.keras
+
+# Python virtual environment (machine-specific, never commit this)
+webapp/backend/venv/
+**/venv/
+**/__pycache__/
+*.pyc
+
+# Generated figures/outputs from Colab runs (regenerate by re-running notebook)
+*.png
+!figures/architecture_diagram.png
+class_distribution.png
+sample_images.png
+*_confusion_matrix.png
+*_training_curves.png
+*_examples.png
+*_panel_sample_*.png
+
+# OS-specific junk files
+.DS_Store
+Thumbs.db
+
+# Editor/IDE folders
+.vscode/
+.idea/
